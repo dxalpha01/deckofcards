@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Spike: verify SPEC.md section 5.1 assumptions (A1-A3) against the live API
-# and compare with what the docs page shows.
+# Spike: verify assumptions A1-A3 against the live API, compare with the docs page,
+# and capture real responses for every SDK endpoint (A4).
 # Saves raw responses to tests/fixtures/ for use in SDK tests.
 # Requires: curl, jq
 set -euo pipefail
@@ -37,7 +37,7 @@ get pile_draw_bottom "/deck/$DECK/pile/discard/draw/bottom/?count=1"
 LIST_ORDER=$(jq -r '[.piles.discard.cards[].code] | join(",")' "$OUT/pile_list.json")
 TOP=$(jq -r '.cards[0].code' "$OUT/pile_draw_top.json")
 BOTTOM=$(jq -r '.cards[0].code' "$OUT/pile_draw_bottom.json")
-echo "  list order: zgghhlfolklkxzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzdxdzdzeezzzuu eeerrrrrr6iiiiiiiiiiiiiiiiiiiiiizzzzzzzzzzzzzzzzzezzzzzuuexzoooe $LIST_ORDER (expected AS,2S,3S)"
+echo "  list order:  $LIST_ORDER (expected AS,2S,3S)"
 echo "  top draw:    $TOP (expected 3S)"
 echo "  bottom draw: $BOTTOM (expected AS)"
 if [[ "$LIST_ORDER" == "AS,2S,3S" && "$TOP" == "3S" && "$BOTTOM" == "AS" ]]; then
@@ -67,6 +67,49 @@ done
 for term in '"success": false' 'error' '404'; do
   echo "  docs mentions of '$term': $(grep -oiF "$term" <<<"$DOCS" | wc -l)"
 done
+
+echo
+echo "== A4: capture responses the SDK tests don't have yet =="
+
+echo "-- Unshuffled partial deck (0H, KH, AS) --"
+get new_deck_partial_unshuffled "/deck/new/?cards=0H,KH,AS"
+if [[ "$(jq -r .success "$OUT/new_deck_partial_unshuffled.json" 2>/dev/null)" == "true" ]]; then
+  D2=$(jq -r .deck_id "$OUT/new_deck_partial_unshuffled.json")
+  echo "  supported: yes  shuffled=$(jq -r .shuffled "$OUT/new_deck_partial_unshuffled.json")"
+else
+  echo "  supported: NO, falling back to a shuffled partial deck for the rest of A4"
+  get new_deck_partial_fallback "/deck/new/shuffle/?cards=0H,KH,AS"
+  D2=$(jq -r .deck_id "$OUT/new_deck_partial_fallback.json")
+fi
+
+echo "-- Draw (includes the ten) --"
+get draw_ten "/deck/$D2/draw/?count=3"
+echo "  draw order: $(jq -r '[.cards[].code] | join(",")' "$OUT/draw_ten.json")"
+echo "  ten card:   $(jq -c '.cards[] | select(.code == "0H") | {code, value, suit}' "$OUT/draw_ten.json")"
+
+echo "-- Pile shuffle --"
+get pile_add_batch "/deck/$D2/pile/discard/add/?cards=0H,KH,AS"
+get shuffle_pile   "/deck/$D2/pile/discard/shuffle/"
+echo "  keys: $(jq -c 'keys' "$OUT/shuffle_pile.json")  pile remaining: $(jq -r '.piles.discard.remaining' "$OUT/shuffle_pile.json")"
+
+echo "-- Return cards --"
+get return_pile "/deck/$D2/pile/discard/return/"
+echo "  return from pile keys: $(jq -c 'keys' "$OUT/return_pile.json")  deck remaining: $(jq -r .remaining "$OUT/return_pile.json")"
+get draw_before_return "/deck/$D2/draw/?count=1"
+get return_deck "/deck/$D2/return/"
+echo "  return to deck keys:   $(jq -c 'keys' "$OUT/return_deck.json")  deck remaining: $(jq -r .remaining "$OUT/return_deck.json")"
+
+echo "-- Deck shuffle --"
+get shuffle           "/deck/$D2/shuffle/"
+get shuffle_remaining "/deck/$D2/shuffle/?remaining=true"
+echo "  shuffle keys: $(jq -c 'keys' "$OUT/shuffle.json")  shuffled=$(jq -r .shuffled "$OUT/shuffle.json")"
+
+echo "-- Jokers --"
+get new_deck_jokers "/deck/new/?jokers_enabled=true"
+DJ=$(jq -r .deck_id "$OUT/new_deck_jokers.json")
+echo "  deck size with jokers: $(jq -r .remaining "$OUT/new_deck_jokers.json")"
+get draw_jokers "/deck/$DJ/draw/?count=54"
+echo "  joker cards: $(jq -c '[.cards[] | select(.code | startswith("X")) | {code, value, suit}]' "$OUT/draw_jokers.json")"
 
 echo
 echo "Done. Fixtures in $OUT/"

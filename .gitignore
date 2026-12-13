@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+*.egg-info/
+dist/
+
+# Local secrets and editor/OS files
+.env
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
