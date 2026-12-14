@@ -98,7 +98,15 @@ PILE_STARTED pile, reason (first_card / king)
 CARD_DISCARDED card, pile, pile_size, face_down: true
 GAME_COMPLETED total_piles, total_cards
 RECONCILIATION status (passed / failed / not_run), mismatches
-ERROR error_type, message
+ERROR error_type, message, last_good_seq
+
+Ledger rules
+
+- PILE_STARTED is logged only after the pile add succeeds, but before CARD_DISCARDED, so the ledger never names a pile that doesn't exist on the server.
+- pile_size is the engine's own count, not the server's, so the ledger stays independent for reconciliation.
+- Each draw must reduce remaining by exactly 1; otherwise the game stops with ERROR (guards against a looping or miscounting API).
+- On ERROR the engine re-raises; the CLI decides the exit code.
+- The engine uses the SDK's Card, Deck and Pile types as plain data but never calls the SDK.
 
 Example console lines:
 #004 DRAWN KH (deck: 48 left)
