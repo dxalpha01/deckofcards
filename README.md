@@ -25,7 +25,7 @@ Quick start
 You need Python 3.12 or newer. The commands below are for Linux, macOS or WSL.
 
 ```bash
-git clone <repo-url>
+git clone https://github.com/dxalpha01/deckofcards
 cd deckofcards
 python3 -m venv .venv
 source .venv/bin/activate
@@ -149,22 +149,20 @@ PROMPTS.md Every AI prompt
 
 Using the SDK
 
-```bash
-from deckofcards import DeckApiError, DeckOfCardsClient
+    from deckofcards import DeckApiError, DeckOfCardsClient
 
-with DeckOfCardsClient() as api:
-deck = api.new_deck() # shuffled, 52 cards
-card = api.draw(deck.deck_id).cards[0]
-api.add_to_pile(deck.deck_id, "discard", [card])
+    with DeckOfCardsClient() as api:
+    deck = api.new_deck() # shuffled, 52 cards
+    card = api.draw(deck.deck_id).cards[0]
+    api.add_to_pile(deck.deck_id, "discard", [card])
 
-    pile = api.list_pile(deck.deck_id, "discard")
-    print(pile.remaining, pile.bottom, pile.top)
+        pile = api.list_pile(deck.deck_id, "discard")
+        print(pile.remaining, pile.bottom, pile.top)
 
-    try:
-        api.draw(deck.deck_id, count=99)
-    except DeckApiError as e:
-        print(e.status_code, e.message)         # 200, "Not enough cards remaining ..."
-```
+        try:
+            api.draw(deck.deck_id, count=99)
+        except DeckApiError as e:
+            print(e.status_code, e.message)         # 200, "Not enough cards remaining ..."
 
 What the SDK handles:
 Every response is checked for success, whatever the HTTP status. The API returns HTTP 200 when you draw more cards than are left, so the status code alone isn't enough.
