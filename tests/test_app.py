@@ -302,6 +302,56 @@ def test_unexpected_exception_prints_traceback_and_exits_3(
     assert [line["event"] for line in read_ledger(tmp_path)][-2:] == ledger_ends_with
 
 
+class WatchingStdin(io.StringIO):
+    """Fake stdin that records the console line shown just before each wait for Enter."""
+
+    def __init__(self, console: io.StringIO, text: str) -> None:
+        super().__init__(text)
+        self.console = console
+        self.waited_after: list[str] = []
+
+    def readline(self, size: int | None = -1, /) -> str:  # type: ignore[override]
+        *_, shown, prompt = self.console.getvalue().split("\n")
+        assert prompt == "Press Enter for the next card..."
+        self.waited_after.append(shown)
+        return super().readline()
+
+
+def test_step_waits_for_enter_after_each_discard(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    console = io.StringIO()
+    stdin = WatchingStdin(console, "\n" * 3)
+    code = run_game(
+        FakeDeckTable(["2C", "KH", "3D"]), mode="offline", log_dir=tmp_path / "a",
+        out=console, step=True, stdin=stdin,
+    )  # fmt: skip
+    assert code == 0
+    assert stdin.waited_after == [
+        "#005 DISCARDED 2C → pile-1 [face down] (pile-1: 1 card)",
+        "#008 DISCARDED KH → pile-2 [face down] (pile-2: 1 card)",
+        "#010 DISCARDED 3D → pile-2 [face down] (pile-2: 2 cards)",
+    ]
+
+    # Through the CLI flag: one wait per card, and with --json stdout stays pure JSON.
+    monkeypatch.setattr("sys.stdin", io.StringIO("\n" * 52))
+    assert main(["play", "--offline", "--seed", "3", "--step", "--json", "--log-dir", str(tmp_path / "b")]) == 0
+    captured = capsys.readouterr()
+    assert captured.err.count("Press Enter for the next card...") == 52
+    assert json.loads(captured.out)["total_cards"] == 52
+
+
+def test_step_stops_waiting_when_stdin_is_closed(tmp_path: Path) -> None:
+    out = io.StringIO()
+    code = run_game(
+        FakeDeckTable(["2C", "KH", "3D"]), mode="offline", log_dir=tmp_path,
+        out=out, step=True, stdin=io.StringIO(""),
+    )  # fmt: skip
+    assert code == 0
+    assert out.getvalue().count("Press Enter for the next card...") == 1
+    assert "Reconciliation: PASSED" in out.getvalue()
+
+
 def test_console_script_is_registered() -> None:
     (script,) = [e for e in entry_points(group="console_scripts") if e.name == "apppiles"]
     assert script.value == "apppiles.cli:main"

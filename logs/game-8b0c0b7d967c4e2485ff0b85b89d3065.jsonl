@@ -1,0 +1,7 @@
+{"seq": 1, "ts": "2026-12-14T12:39:56.140458+00:00", "game_id": "8b0c0b7d967c4e2485ff0b85b89d3065", "deck_id": null, "event": "GAME_STARTED", "mode": "offline"}
+{"seq": 2, "ts": "2026-12-14T12:39:56.140623+00:00", "game_id": "8b0c0b7d967c4e2485ff0b85b89d3065", "deck_id": "offline-42", "event": "DECK_CREATED", "remaining": 52, "shuffled": true}
+{"seq": 3, "ts": "2026-12-14T12:39:56.140751+00:00", "game_id": "8b0c0b7d967c4e2485ff0b85b89d3065", "deck_id": "offline-42", "event": "CARD_DRAWN", "card": "0S", "deck_remaining": 51}
+{"seq": 4, "ts": "2026-12-14T12:39:56.140878+00:00", "game_id": "8b0c0b7d967c4e2485ff0b85b89d3065", "deck_id": "offline-42", "event": "PILE_STARTED", "pile": "pile-1", "reason": "first_card"}
+{"seq": 5, "ts": "2026-12-14T12:39:56.141066+00:00", "game_id": "8b0c0b7d967c4e2485ff0b85b89d3065", "deck_id": "offline-42", "event": "CARD_DISCARDED", "card": "0S", "pile": "pile-1", "pile_size": 1, "face_down": true}
+{"seq": 6, "ts": "2026-12-14T12:40:08.905105+00:00", "game_id": "8b0c0b7d967c4e2485ff0b85b89d3065", "deck_id": "offline-42", "event": "CARD_DRAWN", "card": "JD", "deck_remaining": 50}
+{"seq": 7, "ts": "2026-12-14T12:40:08.905514+00:00", "game_id": "8b0c0b7d967c4e2485ff0b85b89d3065", "deck_id": "offline-42", "event": "CARD_DISCARDED", "card": "JD", "pile": "pile-1", "pile_size": 2, "face_down": true}

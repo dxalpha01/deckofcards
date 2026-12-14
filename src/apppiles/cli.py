@@ -19,7 +19,7 @@ from typing import TextIO
 from deckofcards import DeckError, DeckOfCardsClient
 
 from .adapter import SdkDeckTable
-from .engine import DeckTable, GameError, Mode, play_game
+from .engine import DeckTable, Event, EventHandler, GameError, Mode, play_game
 from .fake import FakeDeckError, FakeDeckTable
 from .ledger import Ledger
 from .report import Report, fetch_api_piles, ledger_piles, reconcile
@@ -27,6 +27,8 @@ from .report import Report, fetch_api_piles, ledger_piles, reconcile
 EXIT_OK, EXIT_RECONCILIATION_FAILED, EXIT_API_ERROR, EXIT_UNEXPECTED = 0, 1, 2, 3
 
 GAME_ERRORS = (DeckError, GameError, FakeDeckError)
+
+STEP_PROMPT = "Press Enter for the next card..."
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -41,6 +43,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--offline", action="store_true", help="use the in-memory deck instead of the live API"
     )
     play.add_argument("--seed", type=int, metavar="N", help="shuffle seed for --offline")
+    play.add_argument("--step", action="store_true", help="wait for Enter after each discard")
     return parser
 
 
@@ -60,10 +63,15 @@ def main(argv: Sequence[str] | None = None) -> int:
                 mode="offline",
                 log_dir=args.log_dir,
                 json_output=args.json,
+                step=args.step,
             )
         with DeckOfCardsClient() as client:
             return run_game(
-                SdkDeckTable(client), mode="live", log_dir=args.log_dir, json_output=args.json
+                SdkDeckTable(client),
+                mode="live",
+                log_dir=args.log_dir,
+                json_output=args.json,
+                step=args.step,
             )
     except Exception:
         traceback.print_exc(file=sys.stderr)
@@ -79,16 +87,22 @@ def run_game(
     out: TextIO | None = None,
     err: TextIO | None = None,
     game_id: str | None = None,
+    step: bool = False,
+    stdin: TextIO | None = None,
 ) -> int:
     """Play, log, report and reconcile one game. With ``json_output`` the event lines go to
-    ``err`` so that ``out`` carries only the JSON report."""
+    ``err`` so that ``out`` carries only the JSON report. With ``step`` it waits for a line
+    on ``stdin`` after each discard."""
     out = out or sys.stdout
     console = (err or sys.stderr) if json_output else out
     game_id = game_id or uuid.uuid4().hex
 
     with Ledger(log_dir, game_id, console) as ledger:
+        on_event: EventHandler = ledger.record
+        if step:
+            on_event = _pause_after_discards(ledger.record, console, stdin or sys.stdin)
         try:
-            result = play_game(table, ledger.record, mode=mode, game_id=game_id)
+            result = play_game(table, on_event, mode=mode, game_id=game_id)
         except GAME_ERRORS:
             report = Report.from_ledger(
                 ledger_piles(ledger.events),
@@ -110,6 +124,23 @@ def run_game(
         print(file=out)
         print(report.render(), file=out)
     return exit_code
+
+
+def _pause_after_discards(record: EventHandler, console: TextIO, stdin: TextIO) -> EventHandler:
+    """Wrap the ledger callback so it waits for Enter after each CARD_DISCARDED. If stdin is
+    closed (EOF) it stops waiting rather than prompting for every remaining card."""
+    waiting = True
+
+    def on_event(event: Event) -> None:
+        nonlocal waiting
+        record(event)
+        if waiting and event.event == "CARD_DISCARDED":
+            print(STEP_PROMPT, end="", file=console, flush=True)
+            if not stdin.readline():
+                print(file=console)
+                waiting = False
+
+    return on_event
 
 
 def _reconcile(table: DeckTable, deck_id: str, ledger: Ledger) -> tuple[Report, int]:
