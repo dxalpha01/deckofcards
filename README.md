@@ -24,20 +24,20 @@ Quick start
 
 You need Python 3.12 or newer. The commands below are for Linux, macOS or WSL.
 
-    ```bash
-    git clone <repo-url>
-    cd deckofcards
-    python3 -m venv .venv
-    source .venv/bin/activate
-    pip install -e ".[dev]"
-    ```
+```bash
+git clone <repo-url>
+cd deckofcards
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
+```
 
 Play a game
 
-    ```bash
-    apppiles play
-    python -m apppiles play works too.
-    ```
+```bash
+apppiles play
+python -m apppiles play works too.
+```
 
 How to play
 There's nothing to do once it starts: the game plays itself and shows you each move.
@@ -60,14 +60,14 @@ The rules
 
 Commands
 
-    ```bash
-    apppiles play Plays one game against the live API
-    apppiles play --step
-    apppiles play --json Prints the final report as JSON (event lines go to stderr, so stdout is pure JSON)
-    apppiles play --log-dir DIR Writes the log somewhere other than ./logs
-    apppiles play --offline --seed 42 Plays with an in-memory deck, no network. The same seed always gives the same game
-    apppiles play --offline --seed 42 Plays with an in-memory deck, no network. The same seed always gives the same game
-    ```
+```bash
+apppiles play Plays one game against the live API
+apppiles play --step
+apppiles play --json Prints the final report as JSON (event lines go to stderr, so stdout is pure JSON)
+apppiles play --log-dir DIR Writes the log somewhere other than ./logs
+apppiles play --offline --seed 42 Plays with an in-memory deck, no network. The same seed always gives the same game
+apppiles play --offline --seed 42 Plays with an in-memory deck, no network. The same seed always gives the same game
+```
 
 what to expect
 Each move is printed as it happens, for example:
@@ -93,78 +93,78 @@ Exit codes
 
 The game log
 
-    Every game writes logs/game-<game_id>.jsonl, one JSON object per line. Each line has a sequence number, UTC timestamp, game ID, deck ID and event type. To see a summary of a game:
+Every game writes logs/game-<game_id>.jsonl, one JSON object per line. Each line has a sequence number, UTC timestamp, game ID, deck ID and event type. To see a summary of a game:
 
-    ```bash
-    jq -s 'group_by(.event) | map({(.[0].event): length}) | add' logs/game-<game_id>.jsonl
-    ```
-    A complete game shows 52 CARD_DRAWN, 52 CARD_DISCARDED and 4 or 5 PILE_STARTED. The last line is always RECONCILIATION.
+```bash
+jq -s 'group_by(.event) | map({(.[0].event): length}) | add' logs/game-<game_id>.jsonl
+```
+
+A complete game shows 52 CARD_DRAWN, 52 CARD_DISCARDED and 4 or 5 PILE_STARTED. The last line is always RECONCILIATION.
 
 The project layout
 
-    src/deckofcards/ The SDK. Knows nothing about the game.
+src/deckofcards/ The SDK. Knows nothing about the game.
 
-    client.py DeckOfCardsClient: one method per API endpoint
+client.py DeckOfCardsClient: one method per API endpoint
 
-    models.py Card, Deck, Pile, DrawResult (immutable)
+models.py Card, Deck, Pile, DrawResult (immutable)
 
-    errors.py DeckError, DeckApiError, DeckConnectionError
+errors.py DeckError, DeckApiError, DeckConnectionError
 
-    src/apppiles/ The game.
+src/apppiles/ The game.
 
-    engine.py The game rules. No network, no printing.
+engine.py The game rules. No network, no printing.
 
-    fake.py In-memory deck used for tests and --offline
+fake.py In-memory deck used for tests and --offline
 
-    adapter.py Connects the engine to the SDK
+adapter.py Connects the engine to the SDK
 
-    ledger.py Writes and prints the event log
+ledger.py Writes and prints the event log
 
-    report.py Report and reconciliation
+report.py Report and reconciliation
 
-    cli.py The apppiles command
+cli.py The apppiles command
 
-    tests/
+tests/
 
-    fixtures/ Real API responses captured by spike.sh
+fixtures/ Real API responses captured by spike.sh
 
-    test_sdk.py SDK tests against the fixtures
+test_sdk.py SDK tests against the fixtures
 
-    test_engine.py Game rule tests against the fake deck
+test_engine.py Game rule tests against the fake deck
 
-    test_app.py Ledger, report, reconciliation and CLI tests
+test_app.py Ledger, report, reconciliation and CLI tests
 
-    test_live.py One real game against the live API (opt-in)
+test_live.py One real game against the live API (opt-in)
 
-    scripts/smoke_sdk.py Calls every SDK method against the live API
+scripts/smoke_sdk.py Calls every SDK method against the live API
 
-    spike.sh Checks the API's real behaviour and saves the fixtures
+spike.sh Checks the API's real behaviour and saves the fixtures
 
-    SPEC.md Requirements
+SPEC.md Requirements
 
-    DECISIONS.md Design decisions and the alternatives considered
+DECISIONS.md Design decisions and the alternatives considered
 
-    PROMPTS.md Every AI prompt
+PROMPTS.md Every AI prompt
 
+Using the SDK
 
-    Using the SDK
+```bash
+from deckofcards import DeckApiError, DeckOfCardsClient
 
-    ```bash
-    from deckofcards import DeckApiError, DeckOfCardsClient
+with DeckOfCardsClient() as api:
+deck = api.new_deck() # shuffled, 52 cards
+card = api.draw(deck.deck_id).cards[0]
+api.add_to_pile(deck.deck_id, "discard", [card])
 
-    with DeckOfCardsClient() as api:
-    deck = api.new_deck() # shuffled, 52 cards
-    card = api.draw(deck.deck_id).cards[0]
-    api.add_to_pile(deck.deck_id, "discard", [card])
+    pile = api.list_pile(deck.deck_id, "discard")
+    print(pile.remaining, pile.bottom, pile.top)
 
-        pile = api.list_pile(deck.deck_id, "discard")
-        print(pile.remaining, pile.bottom, pile.top)
-
-        try:
-            api.draw(deck.deck_id, count=99)
-        except DeckApiError as e:
-            print(e.status_code, e.message)         # 200, "Not enough cards remaining ..."
-    ```
+    try:
+        api.draw(deck.deck_id, count=99)
+    except DeckApiError as e:
+        print(e.status_code, e.message)         # 200, "Not enough cards remaining ..."
+```
 
 What the SDK handles:
 Every response is checked for success, whatever the HTTP status. The API returns HTTP 200 when you draw more cards than are left, so the status code alone isn't enough.
@@ -183,20 +183,20 @@ Every response is checked for success, whatever the HTTP status. The API returns
 
 Testing
 
-    ```bash
-    pytest -q # everything except the live test (no network)
+```bash
+pytest -q # everything except the live test (no network)
 
-    mypy --strict src tests # type check
+mypy --strict src tests # type check
 
-    pytest -m live # one real game against the live API
+pytest -m live # one real game against the live API
 
-    python scripts/smoke_sdk.py # every SDK method against the live API
+python scripts/smoke_sdk.py # every SDK method against the live API
 
-    ./spike.sh # re-check the API and refresh the fixtures (needs curl and jq)
-    ```
+./spike.sh # re-check the API and refresh the fixtures (needs curl and jq)
+```
 
-    SDK tests replay real responses captured by spike.sh, so they're fast, need no network and still work if the API is down.
+SDK tests replay real responses captured by spike.sh, so they're fast, need no network and still work if the API is down.
 
-    Game rule tests run against the in-memory deck with fixed card orders for the edge cases (King first, two Kings in a row, King last, no Kings) and 100 seeded random games that must all satisfy the rule consequences in the spec.
+Game rule tests run against the in-memory deck with fixed card orders for the edge cases (King first, two Kings in a row, King last, no Kings) and 100 seeded random games that must all satisfy the rule consequences in the spec.
 
-    The live test uses an unshuffled deck in a known order (KH, 0S, 2C, KS, KD, AD, 3H). The spike showed unshuffled decks draw in the order listed, so even against the real API the result is predictable and the test checks it exactly.
+The live test uses an unshuffled deck in a known order (KH, 0S, 2C, KS, KD, AD, 3H). The spike showed unshuffled decks draw in the order listed, so even against the real API the result is predictable and the test checks it exactly.
