@@ -85,6 +85,7 @@ Option Effect
 --json Prints the final report as JSON (for scripts/CI). Shape: {"piles": [{"name", "count", "bottom", "top"}], "total_cards", "total_piles", "reconciliation": {"status", "mismatches"}}
 --log-dir Where ledger files go (default ./logs).
 --offline --seed N Uses the in-memory fake deck shuffled with seed N. Repeatable demo with no network. The fake deck uses the ID offline-<seed>.
+--step Pauses after each discard until Enter is pressed (and once before the report). The prompt goes to the same stream as the event lines, so it works with --json. If stdin runs out, it stops pausing and finishes the game.
 
 Exit codes: 0 success · 1 reconciliation failed · 2 API or network error.
 
