@@ -1,7 +1,0 @@
-{"seq": 1, "ts": "2026-12-14T12:38:06.736621+00:00", "game_id": "6a7ab93ea94644fab02f60f84e161b03", "deck_id": null, "event": "GAME_STARTED", "mode": "live"}
-{"seq": 2, "ts": "2026-12-14T12:38:06.905439+00:00", "game_id": "6a7ab93ea94644fab02f60f84e161b03", "deck_id": "d6kf89x4olra", "event": "DECK_CREATED", "remaining": 52, "shuffled": true}
-{"seq": 3, "ts": "2026-12-14T12:38:07.019408+00:00", "game_id": "6a7ab93ea94644fab02f60f84e161b03", "deck_id": "d6kf89x4olra", "event": "CARD_DRAWN", "card": "JH", "deck_remaining": 51}
-{"seq": 4, "ts": "2026-12-14T12:38:07.141821+00:00", "game_id": "6a7ab93ea94644fab02f60f84e161b03", "deck_id": "d6kf89x4olra", "event": "PILE_STARTED", "pile": "pile-1", "reason": "first_card"}
-{"seq": 5, "ts": "2026-12-14T12:38:07.142207+00:00", "game_id": "6a7ab93ea94644fab02f60f84e161b03", "deck_id": "d6kf89x4olra", "event": "CARD_DISCARDED", "card": "JH", "pile": "pile-1", "pile_size": 1, "face_down": true}
-{"seq": 6, "ts": "2026-12-14T12:38:19.663411+00:00", "game_id": "6a7ab93ea94644fab02f60f84e161b03", "deck_id": "d6kf89x4olra", "event": "CARD_DRAWN", "card": "5H", "deck_remaining": 50}
-{"seq": 7, "ts": "2026-12-14T12:38:19.796401+00:00", "game_id": "6a7ab93ea94644fab02f60f84e161b03", "deck_id": "d6kf89x4olra", "event": "CARD_DISCARDED", "card": "5H", "pile": "pile-1", "pile_size": 2, "face_down": true}
